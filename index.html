@@ -60,6 +60,17 @@
       backdrop-filter: blur(18px);
       background: color-mix(in srgb, var(--page) 87%, transparent);
     }
+    .scroll-progress {
+      position: fixed;
+      z-index: 30;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 3px;
+      transform: scaleX(0);
+      transform-origin: left center;
+      background: linear-gradient(90deg, var(--purple), var(--blue), var(--mint));
+      pointer-events: none;
+    }
     .nav {
       min-height: 70px;
       display: flex;
@@ -170,6 +181,8 @@
     }
     .orbit::after { inset: -2px; border-style: dashed; animation: spin 42s linear infinite; }
     .monogram {
+      position: relative;
+      overflow: hidden;
       width: 190px;
       aspect-ratio: 1;
       display: grid;
@@ -182,6 +195,22 @@
       background: linear-gradient(145deg, #c8b7ff 4%, #9570f5 48%, #5d82e9 100%);
       border: 8px solid color-mix(in srgb, var(--page) 90%, white);
       box-shadow: 0 20px 56px rgba(105, 78, 201, .3);
+    }
+    .monogram::after {
+      content: "";
+      position: absolute;
+      inset: -35% auto -35% -65%;
+      width: 42%;
+      transform: rotate(25deg);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .48), transparent);
+      animation: sheen 5.5s ease-in-out infinite;
+    }
+    .monogram img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 27%;
     }
     .location-pill, .float-pill {
       position: absolute;
@@ -320,8 +349,35 @@
     .footer-content { display: flex; justify-content: space-between; gap: 16px; }
     .reveal { opacity: 0; transform: translateY(22px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1); }
     .reveal.visible { opacity: 1; transform: translateY(0); }
+    .hero-content.visible .eyebrow,
+    .hero-content.visible h1,
+    .hero-content.visible h2,
+    .hero-content.visible .hero-copy,
+    .hero-content.visible .hero-cta,
+    .hero-content.visible .hero-tags {
+      animation: rise-in .65s cubic-bezier(.2,.7,.2,1) both;
+    }
+    .hero-content.visible h1 { animation-delay: .08s; }
+    .hero-content.visible h2 { animation-delay: .16s; }
+    .hero-content.visible .hero-copy { animation-delay: .24s; }
+    .hero-content.visible .hero-cta { animation-delay: .32s; }
+    .hero-content.visible .hero-tags { animation-delay: .4s; }
+    .skills-grid .skill-card:nth-child(2),
+    .experience-list .experience-card:nth-child(2),
+    .education-list .education-card:nth-child(2) { transition-delay: .08s; }
+    .skills-grid .skill-card:nth-child(3),
+    .experience-list .experience-card:nth-child(3),
+    .education-list .education-card:nth-child(3) { transition-delay: .16s; }
+    .skills-grid .skill-card:nth-child(4),
+    .experience-list .experience-card:nth-child(4) { transition-delay: .24s; }
+    .experience-list .experience-card:nth-child(5) { transition-delay: .32s; }
+    .contact-shell.visible .contact-card { animation: rise-in .55s cubic-bezier(.2,.7,.2,1) both; }
+    .contact-shell.visible .contact-card:nth-child(2) { animation-delay: .1s; }
+    .contact-shell.visible .contact-card:nth-child(3) { animation-delay: .2s; }
     @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
     @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes sheen { 0%, 15% { left: -65%; } 55%, 100% { left: 140%; } }
 
     @media (max-width: 700px) {
       .wrap { width: min(100% - 38px, var(--content)); }
@@ -384,6 +440,7 @@
   </style>
 </head>
 <body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
   <header class="topbar">
     <div class="wrap nav">
       <a class="brand" href="#home" aria-label="Prathamesh Waman home">Prathamesh<br><span>Waman.</span></a>
@@ -420,7 +477,7 @@
         </div>
         <div class="hero-art reveal" aria-label="Prathamesh Waman monogram illustration">
           <div class="orbit">
-            <div class="monogram" aria-hidden="true">PW</div>
+            <div class="monogram"><img src="prathamesh-profile.jpg" alt="Prathamesh Waman"></div>
             <div class="location-pill">● &nbsp;MUMBAI, INDIA</div>
             <div class="float-pill one">✦ Client Growth</div>
             <div class="float-pill two">⌘ Operations</div>
@@ -629,6 +686,21 @@
     });
 
     document.getElementById("year").textContent = new Date().getFullYear();
+    const scrollProgress = document.getElementById("scroll-progress");
+    let progressFrame = 0;
+    const updateScrollProgress = () => {
+      if (progressFrame) return;
+      progressFrame = requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
+        scrollProgress.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+        progressFrame = 0;
+      });
+    };
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    window.addEventListener("resize", updateScrollProgress);
+    updateScrollProgress();
+
     const revealObserver = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
